@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ movie.title }} — Секретный Кинотеатр</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1a1a1a; color: white; }
+        .movie-banner {
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)),
+                        url('{{ url_for("static", filename=poster) }}');
+            background-size: cover;
+            padding: 60px 0;
+            border-bottom: 2px solid #e50914;
+        }
+        .poster-main { width: 100%; border-radius: 15px; box-shadow: 0 0 30px rgba(229, 9, 20, 0.3); }
+        .session-card { background: #2d2d2d; border: 1px solid #444; color: white; transition: 0.3s; }
+        .session-card:hover { border-color: #e50914; transform: translateY(-5px); }
+        .rating-badge { background: #e50914; padding: 5px 15px; border-radius: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="movie-banner">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <img src="{{ url_for('static', filename=poster) }}" class="poster-main" alt="{{ movie.title }}">
+            </div>
+
+            <div class="col-md-8">
+                <span class="rating-badge">★ {{ movie.rating }}</span>
+                <span class="ms-3 text-muted">{{ movie.age_limit }}+</span>
+                <h1 class="display-3 fw-bold mt-3">{{ movie.title }}</h1>
+                <p class="fs-5 text-secondary">{{ movie.genres }} | {{ movie.duration }} мин.</p>
+
+                <h3 class="mt-5">О фильме</h3>
+                <p class="lead" style="max-width: 800px;">{{ movie.description }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <h2 class="mb-4">Выберите время сеанса</h2>
+    {% set current_date = namespace(value='') %}
+    <div class="row g-4">
+        {% for s in sessions |sort(attribute='start_time') %}
+            {% set s_date = s.start_time.strftime('%d.%m.%Y') %}
+
+            {% if s_date != current_date.value %}
+                <div class="col-12 mt-5 mb-2">
+                    <h4 class="text-warning border-bottom border-secondary pb-2">
+                        📅 {{ s_date }}
+                    </h4>
+                </div>
+                {% set current_date.value = s_date %}
+            {% endif %}
+        <div class="col-12 col-md-3">
+            <a href="{{ url_for('seats', display_id=s.display_id) }}" class="text-decoration-none">
+                <div class="card h-100 session-card text-center p-3">
+                    <div class="card-body">
+                        <h4 class="card-title fw-bold text-white"> {{ s.start_time.strftime('%H:%M') }}</h4>
+                        <p class="card-text text-muted small">{{ s.hall_name }}</p>
+                        <hr class="border-secondary">
+                        <p class="card-text">от {{ s.base_price }} рыбов 🐟</p>
+                        <p class="small text-success">мест: {{ s.remaining_seats }}</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <p class="text-muted">Мяу! На этот фильм сегодня сеансов больше нет. 😿</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+</body>
+</html>

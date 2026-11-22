@@ -1,0 +1,20 @@
+
+{% extends 'admin/master.html' %}
+{% block body %}
+  <h3>🐾 Добавление нового кошачьего фильма</h3>
+  <form action="{{ url_for('.create_movie_submit') }}" method="POST">
+    <input type="text" name="title" placeholder="Название фильма" class="form-control mb-2">
+    <input type="text" name="genres" placeholder="Жанры (через запятую: Боевик, Комедия)" class="form-control mb-2">
+    <textarea name="description" placeholder="Полное описание фильма (сюжет, интересные факты...)" class="form-control mb-2" rows="3"></textarea>
+    <textarea name="actors" placeholder="Актеры (Имя Фамилия ГГГГ-ММ-ДД; через точку с запятой)" class="form-control mb-2"></textarea>
+    <input type="number" step="0.1" name="rating" placeholder="Рейтинг (например, 8.5)" class="form-control mb-2">
+    <input type="number" name="duration" placeholder="Длительность (мин)" class="form-control mb-2">
+    <input type="text" name="limit" placeholder="Возрастной ценз (12+)" class="form-control mb-2">
+    <hr>
+    <h5>Режиссер:</h5>
+    <input type="text" name="dir_first" placeholder="Имя режиссера" class="form-control mb-2">
+    <input type="text" name="dir_last" placeholder="Фамилия режиссера" class="form-control mb-2">
+    <input type="date" name="dir_birth" class="form-control mb-2">
+      <button type="submit" class="btn btn-success">Запустить в прокат!</button>
+  </form>
+{% endblock %}

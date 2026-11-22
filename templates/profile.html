@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мои билеты</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2>Мои билеты, {{ user.first_name_user }}</h2>
+        <div class="list-group mt-4">
+            {% for ticket in tickets %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">{{ ticket.film_title }}</h5>
+                    <p class="mb-0 text-muted">Дата: {{ ticket.start_time.strftime('%d.%m %H:%M') }} | Зал: {{ ticket.hall_name }}</p>
+                    <small>Ряд: {{ ticket.row_num }}, Место: {{ ticket.place_num }}</small>
+                </div>
+                <span class="badge bg-primary rounded-pill">{{ ticket.price }} руб.</span>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=50x50&data={{ ticket.qr }}" alt="QR">
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

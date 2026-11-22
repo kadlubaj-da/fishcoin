@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход — Cinema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .login-card { max-width: 400px; margin: 100px auto; padding: 20px; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container">
+        <div class="card shadow login-card">
+            <div class="card-body"></div>
+                <h2 class="text-center mb-4"></h2>
+            <form method="POST" action="/login">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="example@mail.com" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Котя колись:" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Котик принят!</button>
+         </form>
+            <div class="mt-3 txt-center">
+                <p style="front-size: 0.9em;">Не котик?<a href="/register">Стать котей!</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends 'admin/master.html' %}
+{% block body %}
+  <h3>📊 Финансовый отчет (в рыбках)</h3>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Фильм</th><th>Зал</th><th>Продано билетов</th><th>Выручка</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.film_title }}</td>
+        <td>{{ r.hall_name }}</td>
+        <td>{{ r.total_tickets_sold }}</td>
+        <td><strong>{{ r.total_revenue }}</strong> 🐟</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
