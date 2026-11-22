@@ -4,17 +4,9 @@ SET search_path TO mydb, public;
 -- 1. Представление афиши --
 ----------------------------
 CREATE OR REPLACE VIEW view_public_films AS
-SELECT title, rating, age_limit, duration, genre
-FROM films
-ORDER BY rating DESC;
-
-
--------------------------------------
--- 2. Представление для расписания --
--------------------------------------
-CREATE OR REPLACE VIEW view_upcoming_sessions AS
 SELECT 
     d.display_id, 
+    f.film_id,    
     f.title, 
     h.hall_name, 
     d.start_time, 
@@ -25,6 +17,26 @@ JOIN films f ON d.fk_film_display = f.film_id
 JOIN halls h ON d.fk_hall_display = h.hall_id
 WHERE d.start_time >= CURRENT_TIMESTAMP;
 
+
+-------------------------------------
+-- 2. Представление для расписания --
+-------------------------------------
+CREATE OR REPLACE VIEW view_upcoming_sessions AS
+SELECT 
+    d.display_id, 
+    f.film_id,    -- БЕЗ ЭТОГО FLASK ПАДАЕТ
+    f.title, 
+    h.hall_name, 
+    d.start_time, 
+    d.base_price,
+    (h.capacity - d.sold_tickets_count) AS remaining_seats
+FROM displays d
+JOIN films f ON d.fk_film_display = f.film_id
+JOIN halls h ON d.fk_hall_display = h.hall_id
+WHERE d.start_time >= CURRENT_TIMESTAMP;
+
+
+DROP ROLE IF EXISTS guest_role, customer_role, cashier_role, admin_role;
 --------------
 -- 1. гость --
 --------------
@@ -66,15 +78,14 @@ GRANT admin_role TO cinema_app_admin;
 -------------------
 -- Отчет кассир --
 -------------------
-CREATE OR REPLACE VIEW view_cashier_report AS
-SELECT 
-    f.title, 
-    d.start_time, 
-    SUM(t.price) as total_revenue,
-    COUNT(t.ticket_id) as tickets_sold
-FROM tickets t
-JOIN displays d ON t.fk_display_ticket = d.display_id
-JOIN films f ON d.fk_film_display = f.film_id
+CREATE OR REPLACE VIEW mydb.view_cashier_report AS
+SELECT
+    f.title,
+    d.start_time,
+    COALESCE(SUM(t.price), 0.00) AS total_revenue,
+    COUNT(t.ticket_id) AS tickets_sold
+FROM mydb.tickets t
+JOIN mydb.displays d ON t.fk_display_ticket = d.display_id
+JOIN mydb.films f ON d.fk_film_display = f.film_id
+WHERE t.status = 'paid'
 GROUP BY f.title, d.start_time;
-
-GRANT SELECT ON view_cashier_report TO cashier_role;

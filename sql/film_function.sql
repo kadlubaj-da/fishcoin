@@ -26,31 +26,39 @@ $$ LANGUAGE plpgsql;
 ---------------------------------
 ----- 2. Карта мест в зале ------
 ---------------------------------
-CREATE OR REPLACE FUNCTION get_availabel_places(arg_display_id INT) 
+CREATE OR REPLACE FUNCTION mydb.get_availabel_places(arg_display_id INT)
 RETURNS TABLE (
-    place_id INT, 
-    row_num INT, 
-    place_num INT, 
-    seat_type VARCHAR, 
+    place_id INT,
+    row_num INT,
+    place_num INT,
+    seat_type VARCHAR,
     is_available BOOLEAN
 ) AS $$
 BEGIN
     RETURN QUERY
-    SELECT 
-        p.place_id, 
-        p.row_num, 
-        p.place_num, 
-        p.seat_type, 
-        (p.seat_type != 'broken' AND 
-         NOT EXISTS (
-             SELECT 1 FROM tickets t 
-             WHERE t.fk_place_ticket = p.place_id 
-             AND t.fk_display_ticket = arg_display_id
-         ))::BOOLEAN
-    FROM places p
+    SELECT
+        p.place_id,
+        p.row_num,
+        p.place_num,
+        p.seat_type,
+        (
+            p.seat_type <> 'broken'
+            AND NOT EXISTS (
+                SELECT 1
+                FROM mydb.tickets t
+                LEFT JOIN mydb.orders o ON t.fk_order_intent = o.order_id
+                WHERE t.fk_place_ticket = p.place_id
+                  AND t.fk_display_ticket = arg_display_id
+                  AND (
+                      t.status = 'paid'
+                      OR (t.status = 'held' AND (o.expires_at IS NULL OR o.expires_at > CURRENT_TIMESTAMP))
+                  )
+            )
+        )::BOOLEAN
+    FROM mydb.places p
     WHERE p.fk_hall_place = (
-        SELECT d.fk_hall_display 
-        FROM displays d 
+        SELECT d.fk_hall_display
+        FROM mydb.displays d
         WHERE d.display_id = arg_display_id
     )
     ORDER BY p.row_num, p.place_num;
@@ -81,8 +89,8 @@ $$ LANGUAGE plpgsql;
 ---------------------------------
 ------- 4. Отчет продаж ---------
 ---------------------------------
-CREATE OR REPLACE FUNCTION get_sales_report(
-    p_start_date DATE DEFAULT NULL, 
+CREATE OR REPLACE FUNCTION mydb.get_sales_report(
+    p_start_date DATE DEFAULT NULL,
     p_end_date DATE DEFAULT NULL
 ) RETURNS TABLE (
     display_id INT,
@@ -101,13 +109,15 @@ BEGIN
         d.start_time,
         COUNT(t.ticket_id) AS total_tickets_sold,
         COALESCE(SUM(t.price), 0.00) AS total_revenue
-    FROM displays d
-    JOIN films f ON d.fk_film_display = f.film_id
-    JOIN halls h ON d.fk_hall_display = h.hall_id
-    LEFT JOIN tickets t ON d.display_id = t.fk_display_ticket
-    WHERE 
-        (p_start_date IS NULL OR d.start_time::DATE >= p_start_date) AND
-        (p_end_date IS NULL OR d.start_time::DATE <= p_end_date)
+    FROM mydb.displays d
+    JOIN mydb.films f ON d.fk_film_display = f.film_id
+    JOIN mydb.halls h ON d.fk_hall_display = h.hall_id
+    LEFT JOIN mydb.tickets t
+        ON d.display_id = t.fk_display_ticket
+       AND t.status = 'paid'
+    WHERE
+        (p_start_date IS NULL OR d.start_time::DATE >= p_start_date)
+        AND (p_end_date IS NULL OR d.start_time::DATE <= p_end_date)
     GROUP BY d.display_id, f.title, h.hall_name, d.start_time
     ORDER BY d.start_time DESC;
 END;
@@ -160,16 +170,18 @@ END; $$ LANGUAGE plpgsql;
 -------------------------------------------
 ------ 6. Возврат билетов клинета ---------
 -------------------------------------------
-CREATE OR REPLACE FUNCTION get_user_tickets(p_user_id INT) RETURNS TABLE (ticket_id INT,
-    																		qr_code VARCHAR,
-    																		buy_time TIMESTAMP WITHOUT TIME ZONE,
-    																		film_title VARCHAR,
-    																		hall_name VARCHAR,
-    																		start_time TIMESTAMP WITHOUT TIME ZONE,
-    																		row_num INT,
-    																		place_num INT,
-    																		seat_type VARCHAR) 
-					AS $$
+CREATE OR REPLACE FUNCTION mydb.get_user_tickets(p_user_id INT)
+RETURNS TABLE (
+    ticket_id INT,
+    qr_code VARCHAR,
+    buy_time TIMESTAMP WITHOUT TIME ZONE,
+    film_title VARCHAR,
+    hall_name VARCHAR,
+    start_time TIMESTAMP WITHOUT TIME ZONE,
+    row_num INT,
+    place_num INT,
+    seat_type VARCHAR
+) AS $$
 BEGIN
     RETURN QUERY
     SELECT
@@ -182,12 +194,13 @@ BEGIN
         p.row_num,
         p.place_num,
         p.seat_type
-    FROM tickets t
-    JOIN displays d ON t.fk_display_ticket = d.display_id
-    JOIN films f ON d.fk_film_display = f.film_id
-    JOIN places p ON t.fk_place_ticket = p.place_id
-    JOIN halls h ON d.fk_hall_display = h.hall_id
+    FROM mydb.tickets t
+    JOIN mydb.displays d ON t.fk_display_ticket = d.display_id
+    JOIN mydb.films f ON d.fk_film_display = f.film_id
+    JOIN mydb.places p ON t.fk_place_ticket = p.place_id
+    JOIN mydb.halls h ON d.fk_hall_display = h.hall_id
     WHERE t.fk_user_ticket = p_user_id
+      AND t.status = 'paid'
     ORDER BY d.start_time DESC, t.buy_time DESC;
 END;
 $$ LANGUAGE plpgsql;
@@ -206,13 +219,20 @@ RETURNS TABLE (
 ) AS $$
 BEGIN
     RETURN QUERY
-    SELECT 
+    SELECT
         p.place_id,
         p.row_num,
         p.place_num,
         EXISTS (
-            SELECT 1 FROM mydb.tickets t 
-            WHERE t.fk_display_ticket = p_display_id AND t.fk_place_ticket = p.place_id
+            SELECT 1
+            FROM mydb.tickets t
+            LEFT JOIN mydb.orders o ON t.fk_order_intent = o.order_id
+            WHERE t.fk_display_ticket = p_display_id
+              AND t.fk_place_ticket = p.place_id
+              AND (
+                  t.status = 'paid'
+                  OR (t.status = 'held' AND (o.expires_at IS NULL OR o.expires_at > CURRENT_TIMESTAMP))
+              )
         ) AS is_taken,
         p.seat_type
     FROM mydb.places p

@@ -1,0 +1,14 @@
+# C# / .NET
+bin/
+obj/
+.vs/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env

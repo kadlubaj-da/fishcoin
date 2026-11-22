@@ -16,14 +16,6 @@ CREATE SCHEMA mydb;
 SET search_path TO mydb;
 
 -- -----------------------------------------------------
--- Table mydb.timestamps
--- -----------------------------------------------------
-CREATE TABLE timestamps (
-  create_time TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-  update_time TIMESTAMP WITHOUT TIME ZONE
-);
-
--- -----------------------------------------------------
 -- Table mydb.users
 -- -----------------------------------------------------
 CREATE TABLE users (
@@ -33,6 +25,7 @@ CREATE TABLE users (
   last_name_user VARCHAR(45) NOT NULL,
   first_name_user VARCHAR(45) NOT NULL,
   user_type VARCHAR(10) NOT NULL CONSTRAINT check_user_type CHECK (user_type IN ('customer', 'admin', 'guest', 'cashier')),
+  status VARCHAR(20) NOT NULL DEFAULT 'active' CONSTRAINT check_user_status CHECK (status IN ('active', 'blocked', 'deleted')),
   created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -124,18 +117,49 @@ CREATE TABLE places (
 );
 
 -- -----------------------------------------------------
+-- Table mydb.orders
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS mydb.orders (
+    order_id      SERIAL PRIMARY KEY,
+    fk_user_order INT NOT NULL REFERENCES mydb.users(user_id),
+    status        VARCHAR(20) NOT NULL DEFAULT 'pending'
+                  CONSTRAINT check_order_status CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+    total_amount  NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CONSTRAINT chack_total_amount CHECK (total_amount >= 0),
+    created_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL
+);
+
+-- -----------------------------------------------------
 -- Table mydb.tickets
 -- -----------------------------------------------------
 CREATE TABLE tickets (
-  ticket_id SERIAL PRIMARY KEY,
-  qr VARCHAR(45) NOT NULL,
-  fk_display_ticket INT NOT NULL,
-  fk_place_ticket INT NOT NULL,
-  fk_user_ticket INT NOT NULL,
+  ticket_id         SERIAL PRIMARY KEY,
+  price             NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+  qr                VARCHAR(45),
+  buy_time          TIMESTAMP WITHOUT TIME ZONE,
+  fk_display_ticket INT NOT NULL REFERENCES displays(display_id),
+  fk_place_ticket   INT NOT NULL REFERENCES places(place_id),
+  fk_user_ticket    INT NOT NULL REFERENCES users(user_id),
+  fk_order_intent   INT REFERENCES orders(order_id),
+  status            VARCHAR(20) NOT NULL DEFAULT 'held'
+                    CONSTRAINT check_ticket_status CHECK (status IN ('held', 'paid', 'cancelled', 'expired', 'refunded'))
+);
 
-  CONSTRAINT fk_display_ticket FOREIGN KEY (fk_display_ticket) REFERENCES displays(display_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
-  CONSTRAINT fk_place_ticket FOREIGN KEY (fk_place_ticket) REFERENCES places(place_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
-  CONSTRAINT fk_user_ticket FOREIGN KEY (fk_user_ticket) REFERENCES users(user_id) ON DELETE NO ACTION ON UPDATE NO ACTION
+
+-- -----------------------------------------------------
+-- Table mydb.payments
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS mydb.payments (
+    payment_id          SERIAL PRIMARY KEY,
+    fk_order_payment    INT NOT NULL REFERENCES mydb.orders(order_id),
+    amount              NUMERIC(10, 2) NOT NULL CONSTRAINT check_amount CHECK (amount >= 0),
+    currency            VARCHAR(3) NOT NULL DEFAULT 'BYN',
+    status              VARCHAR(20) NOT NULL DEFAULT 'pending'
+                        CONSTRAINT check_payment_status CHECK (status IN ('pending', 'authorized', 'captured', 'failed', 'refunded')),
+    created_at          TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    external_payment_id VARCHAR(100),
+    idempotency_key     VARCHAR(100) NOT NULL UNIQUE
 );
 
 -- -----------------------------------------------------
@@ -144,39 +168,12 @@ CREATE TABLE tickets (
 CREATE TABLE points (
 point_id SERIAL PRIMARY KEY,
 point_count INT NOT NULL CONSTRAINT check_point_count CHECK (point_count >= 0), 
-fk_user_point INT NOT NULL UNIQUE,
+fk_user_point INT NOT NULL,
 
 CONSTRAINT fk_user_point FOREIGN KEY (fk_user_point) REFERENCES users(user_id) ON DELETE NO ACTION ON UPDATE NO ACTION
 );
--- -----------------------------------------------------
--- Table mydb.sales
--- -----------------------------------------------------
-CREATE TABLE sales (
-sale_id SERIAL PRIMARY KEY,
-sale_type VARCHAR(25) NOT NULL CONSTRAINT check_sale_type CHECK (sale_type IN ('child', 'student', 'seasonal', 'promocode')),
-sale_name VARCHAR(50) NOT NULL,
-sale_nominal NUMERIC(8,2) NOT NULL CONSTRAINT check_sale_nominal CHECK (sale_nominal > 0)
-);
--- -----------------------------------------------------
--- Table mydb.discounts
--- -----------------------------------------------------
-CREATE TABLE discount (
-discount_id SERIAL PRIMARY KEY,
-discount_status VARCHAR(25) NOT NULL CONSTRAINT check_discount_status CHECK (discount_status IN ('','','','')),
-buy_time TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-ticket_price NUMERIC(8,2) NOT NULL CONSTRAINT check_ticket_price CHECK (ticket_price > 0), 
-final_price NUMERIC(8,2) NOT NULL CONSTRAINT check_final_price CHECK (final_price > 0),
-points_used INT NOT NULL,
-points_earned INT NOT NULL,
-fk_ticket_discount INT NOT NULL,
-fk_user_discount INT NOT NULL,
-fk_sale_discount INT NOT NULL,
 
-CONSTRAINT fk_ticket_discount FOREIGN KEY (fk_ticket_discount) REFERENCES tickets(ticket_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
-CONSTRAINT fk_user_discount FOREIGN KEY (fk_user_discount) REFERENCES users(user_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
-CONSTRAINT fk_sale_discount FOREIGN KEY (fk_sale_discount) REFERENCES sales(sale_id) ON DELETE NO ACTION ON UPDATE NO ACTION
 
-);
 -- -----------------------------------------------------
 -- Table mydb.film_has_actors
 -- -----------------------------------------------------
