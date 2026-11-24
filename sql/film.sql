@@ -122,9 +122,8 @@ CREATE TABLE places (
 CREATE TABLE IF NOT EXISTS mydb.orders (
     order_id      SERIAL PRIMARY KEY,
     fk_user_order INT NOT NULL REFERENCES mydb.users(user_id),
-    status        VARCHAR(20) NOT NULL DEFAULT 'pending'
-                  CONSTRAINT check_order_status CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
-    total_amount  NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CONSTRAINT chack_total_amount CHECK (total_amount >= 0),
+    status        VARCHAR(20) NOT NULL DEFAULT 'pending' CONSTRAINT check_order_status CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
+    total_amount  NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CONSTRAINT check_total_amount CHECK (total_amount > 0),
     created_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL
 );
@@ -160,17 +159,6 @@ CREATE TABLE IF NOT EXISTS mydb.payments (
     updated_at          TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     external_payment_id VARCHAR(100),
     idempotency_key     VARCHAR(100) NOT NULL UNIQUE
-);
-
--- -----------------------------------------------------
--- Table mydb.points
--- -----------------------------------------------------
-CREATE TABLE points (
-point_id SERIAL PRIMARY KEY,
-point_count INT NOT NULL CONSTRAINT check_point_count CHECK (point_count >= 0), 
-fk_user_point INT NOT NULL,
-
-CONSTRAINT fk_user_point FOREIGN KEY (fk_user_point) REFERENCES users(user_id) ON DELETE NO ACTION ON UPDATE NO ACTION
 );
 
 
