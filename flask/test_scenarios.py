@@ -62,6 +62,7 @@ def scenario_1_normal_flow(user_id, display_id, place_id):
         f"{FLASK_URL}/api/orders",
         json={"user_id": user_id, "display_id": display_id, "place_ids": [place_id]},
     )
+
     order_id = r1.json()["order_id"]
     r2 = requests.post(
         f"{FLASK_URL}/api/orders/{order_id}/pay",

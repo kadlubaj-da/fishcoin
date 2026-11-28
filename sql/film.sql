@@ -119,11 +119,11 @@ CREATE TABLE places (
 -- -----------------------------------------------------
 -- Table mydb.orders
 -- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS mydb.orders (
+CREATE TABLE mydb.orders (
     order_id      SERIAL PRIMARY KEY,
     fk_user_order INT NOT NULL REFERENCES mydb.users(user_id),
     status        VARCHAR(20) NOT NULL DEFAULT 'pending' CONSTRAINT check_order_status CHECK (status IN ('pending', 'paid', 'cancelled', 'expired', 'refunded')),
-    total_amount  NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CONSTRAINT check_total_amount CHECK (total_amount > 0),
+    total_amount  NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CONSTRAINT check_total_amount CHECK (total_amount >= 0),
     created_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL
 );
@@ -148,7 +148,7 @@ CREATE TABLE tickets (
 -- -----------------------------------------------------
 -- Table mydb.payments
 -- -----------------------------------------------------
-CREATE TABLE IF NOT EXISTS mydb.payments (
+CREATE TABLE mydb.payments (
     payment_id          SERIAL PRIMARY KEY,
     fk_order_payment    INT NOT NULL REFERENCES mydb.orders(order_id),
     amount              NUMERIC(10, 2) NOT NULL CONSTRAINT check_amount CHECK (amount >= 0),
